@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Global Repository Visitor Counter</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #0d1117;
+  color: #f0f6fc;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.dashboard {
+  width: 100%;
+  max-width: 650px;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 18px;
+  padding: 28px;
+}
+
+h1 {
+  font-size: 25px;
+  text-align: center;
+}
+
+.subtitle {
+  color: #8b949e;
+  text-align: center;
+  font-size: 14px;
+}
+
+.counter {
+  margin: 25px 0;
+  background: #0d1117;
+  padding: 30px;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.count {
+  font-size: clamp(42px, 10vw, 65px);
+  font-weight: bold;
+  color: #3fb950;
+  overflow-wrap: anywhere;
+}
+
+.label {
+  color: #8b949e;
+  margin-top: 8px;
+}
+
+input {
+  width: 100%;
+  padding: 13px;
+  margin: 9px 0 15px;
+  background: #0d1117;
+  border: 1px solid #30363d;
+  color: white;
+  border-radius: 8px;
+}
+
+button {
+  width: 100%;
+  background: #238636;
+  color: white;
+  border: none;
+  padding: 14px;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #2ea043;
+}
+
+.secondary {
+  background: #30363d;
+  margin-top: 10px;
+}
+
+.status {
+  text-align: center;
+  color: #8b949e;
+  font-size: 13px;
+  margin: 15px 0;
+}
+
+.badge-preview {
+  text-align: center;
+  margin: 25px 0;
+}
+
+.badge-preview img {
+  max-width: 100%;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #0d1117;
+  padding: 15px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #79c0ff;
+}
+
+.footer {
+  text-align: center;
+  color: #8b949e;
+  font-size: 12px;
+  margin-top: 25px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+<h1>🌍 Global Repository Counter</h1>
+<p class="subtitle">
+Worldwide GitHub repository visitor tracking
+</p>
+
+<div class="counter">
+  <div class="count" id="total">--</div>
+  <div class="label">TOTAL RECORDED VISITS</div>
+</div>
+
+<label for="repo">GitHub repository (owner/name)</label>
+<input id="repo" placeholder="username/repository">
+
+<label for="worker">Cloudflare Worker URL</label>
+<input id="worker"
+placeholder="https://your-worker.workers.dev">
+
+<button onclick="connect()">Connect Repository</button>
+
+<div class="status" id="status" aria-live="polite">
+Waiting for configuration...
+</div>
+
+<div class="badge-preview">
+  <h3>Public README Badge</h3>
+  <img id="badge" alt="Repository visit badge">
+</div>
+
+<h3>README Markdown</h3>
+<pre id="markdown">Connect your repository to generate your badge.</pre>
+
+<button class="secondary" onclick="copyMarkdown()">
+Copy README Badge Code
+</button>
+
+<button class="secondary" onclick="refreshCount()">
+Refresh Statistics
+</button>
+
+<div class="footer">
+Persistent global counting · Cloudflare D1 · GitHub
+</div>
+
+</div>
+
+<script>
+const repoInput = document.getElementById("repo");
+const workerInput = document.getElementById("worker");
+
+let repository = "";
+let workerURL = "";
+
+function validRepository(value) {
+  return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(value);
+}
+
+function connect() {
+  repository = repoInput.value.trim();
+  workerURL = workerInput.value.trim().replace(/\/+$/, "");
+
+  if (!validRepository(repository)) {
+    alert("Enter a valid GitHub repository: owner/name");
+    return;
+  }
+
+  if (!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(workerURL)) {
+    alert("Enter a valid HTTPS Cloudflare Worker URL.");
+    return;
+  }
+
+  document.getElementById("status").textContent =
+    "Repository connected. Loading statistics...";
+
+  const badgeURL = workerURL + "/badge?repo=" +
+    encodeURIComponent(repository);
+
+  document.getElementById("badge").src = badgeURL;
+
+  document.getElementById("markdown").textContent =
+    "![Repository Visits](" + badgeURL + ")";
+
+  refreshCount();
+}
+
+async function refreshCount() {
+  if (!repository || !workerURL) {
+    alert("Connect your repository first.");
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      workerURL + "/count?repo=" +
+      encodeURIComponent(repository),
+      { cache: "no-store" }
+    );
+
+    if (!response.ok) {
+      throw new Error("Unable to retrieve count");
+    }
+
+    const data = await response.json();
+
+    document.getElementById("total").textContent =
+      Number(data.total_visits).toLocaleString();
+
+    document.getElementById("status").textContent =
+      "Statistics successfully updated.";
+
+  } catch (error) {
+    document.getElementById("status").textContent =
+      "Connection error: check your Worker deployment.";
+  }
+}
+
+async function copyMarkdown() {
+  const markdown =
+    document.getElementById("markdown").textContent;
+
+  if (markdown.startsWith("Connect your")) {
+    alert("Connect your repository first.");
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(markdown);
+    alert("README badge code copied!");
+  } catch {
+    alert("Clipboard unavailable. Copy the displayed code manually.");
+  }
+}
+</script>
+
+</body>
+</html>
