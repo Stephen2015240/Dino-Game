@@ -3,389 +3,427 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10101c">
-  <title>Pong — Arcade</title>
+  <meta name="theme-color" content="#f4f2e9">
+  <title>Pocket Beat — Drum Machine</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23c9f36b'/%3E%3Ccircle cx='20' cy='20' r='9' fill='none' stroke='%2320251f' stroke-width='4'/%3E%3C/svg%3E">
   <style>
     :root {
-      color-scheme: dark;
+      color-scheme: light;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #10101c;
-      color: #f4f2ff;
+      color: #20251f;
+      background: #f4f2e9;
       font-synthesis: none;
+      --ink: #20251f;
+      --muted: #777c70;
+      --line: #e4e2d7;
+      --green: #c9f36b;
+      --green-dark: #31461e;
     }
-
     * { box-sizing: border-box; }
-
     body {
+      min-width: 320px;
       min-height: 100vh;
       margin: 0;
-      display: grid;
-      place-items: center;
-      padding: 32px 18px;
+      padding: 48px 22px;
       background:
-        radial-gradient(ellipse at 50% 0%, rgba(92, 64, 176, .2), transparent 55%),
-        #10101c;
+        radial-gradient(ellipse at 12% 0%, rgba(201, 243, 107, .2), transparent 36rem),
+        #f4f2e9;
     }
-
-    main { width: min(100%, 900px); }
-
-    .topline {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 22px;
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    .app { width: min(100%, 1000px); margin: 0 auto; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-mark {
+      display: grid; width: 38px; height: 38px; place-items: center;
+      border-radius: 12px; background: var(--green); font-size: 20px;
     }
-
-    .eyebrow {
-      margin: 0 0 6px;
-      color: #9a8bd3;
-      font-size: .72rem;
-      font-weight: 800;
-      letter-spacing: .2em;
-      text-transform: uppercase;
+    .brand-name { font-size: 15px; font-weight: 850; letter-spacing: -.04em; }
+    .brand-caption { margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .live-status {
+      display: flex; align-items: center; gap: 8px; color: var(--muted);
+      font-size: 12px; font-weight: 650;
     }
-
-    h1 {
-      margin: 0;
-      font-size: clamp(1.65rem, 5vw, 2.5rem);
-      letter-spacing: -.06em;
+    .live-status::before { width: 7px; height: 7px; border-radius: 50%; background: #aeb1a6; content: ""; }
+    .live-status[data-playing="true"] { color: var(--green-dark); }
+    .live-status[data-playing="true"]::before { background: #76b832; box-shadow: 0 0 0 4px rgba(118, 184, 50, .15); }
+    .intro { margin-bottom: 23px; }
+    .eyebrow { margin: 0 0 8px; color: #79874e; font-size: 10px; font-weight: 850; letter-spacing: .18em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(30px, 5vw, 44px); line-height: 1; letter-spacing: -.07em; }
+    .subtitle { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+    .machine {
+      overflow: hidden; border: 1px solid #e5e2d8; border-radius: 18px;
+      background: #fffefa; box-shadow: 0 18px 55px rgba(49, 54, 37, .08);
     }
-
-    .status {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: #b9b5cc;
-      font-size: .82rem;
-      white-space: nowrap;
+    .transport {
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      padding: 20px 24px; border-bottom: 1px solid var(--line);
     }
-
-    .status::before {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #777187;
-      content: "";
+    .transport-left, .transport-right { display: flex; align-items: center; gap: 14px; }
+    .play-button {
+      display: flex; align-items: center; justify-content: center; gap: 9px;
+      min-width: 112px; min-height: 44px; padding: 0 16px; border: 0;
+      border-radius: 10px; background: var(--green); color: var(--ink);
+      font-size: 13px; font-weight: 800; cursor: pointer; transition: background .15s, transform .15s;
     }
-
-    .status[data-playing="true"]::before {
-      background: #67f5bd;
-      box-shadow: 0 0 12px #67f5bd;
+    .play-button:hover { transform: translateY(-1px); background: #d6fb89; }
+    .play-icon { font-size: 13px; }
+    .small-button {
+      display: grid; width: 40px; height: 40px; place-items: center;
+      border: 1px solid var(--line); border-radius: 10px; background: transparent;
+      cursor: pointer; transition: background .15s;
     }
-
-    .scoreboard {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      padding: 16px 24px;
-      border: 1px solid #302c43;
-      border-bottom: 0;
-      border-radius: 16px 16px 0 0;
-      background: #191825;
+    .small-button:hover { background: #f5f4ed; }
+    .control { display: grid; gap: 5px; }
+    .control label, .control-label {
+      color: var(--muted); font-size: 9px; font-weight: 850; letter-spacing: .12em; text-transform: uppercase;
     }
-
-    .player-label {
-      color: #9b97ab;
-      font-size: .72rem;
-      font-weight: 750;
-      letter-spacing: .13em;
-      text-transform: uppercase;
+    .tempo-input { display: flex; align-items: baseline; gap: 5px; }
+    .tempo-input input {
+      width: 58px; padding: 0; border: 0; outline: 0; background: transparent;
+      font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums;
     }
-
-    .player-label:last-child { text-align: right; }
-
-    .score {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      font-variant-numeric: tabular-nums;
-      font-size: clamp(1.8rem, 6vw, 2.6rem);
-      font-weight: 800;
-      letter-spacing: -.05em;
+    .tempo-input span { color: var(--muted); font-size: 10px; }
+    .control select {
+      min-width: 128px; padding: 8px 25px 8px 10px; border: 1px solid var(--line);
+      border-radius: 8px; background: #fffefa; color: var(--ink); font-size: 12px; cursor: pointer;
     }
-
-    .score span:first-child { color: #8a72ff; }
-    .score span:last-child { color: #61edc0; }
-    .score i { color: #615d70; font-size: 1.1rem; font-style: normal; }
-
-    .court {
-      position: relative;
-      overflow: hidden;
-      border: 1px solid #302c43;
-      background: #14131f;
-      box-shadow: 0 24px 80px rgba(0, 0, 0, .3);
+    .swing-control { width: 100px; }
+    input[type="range"] { width: 100%; height: 4px; accent-color: #83ad41; cursor: pointer; }
+    .sequencer { padding: 23px 24px 20px; }
+    .grid-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; }
+    .section-title { margin: 0; font-size: 12px; font-weight: 850; letter-spacing: .02em; }
+    .grid-note { color: var(--muted); font-size: 10px; }
+    .step-numbers, .track-row {
+      display: grid; grid-template-columns: 122px repeat(16, minmax(0, 1fr)); column-gap: 7px;
     }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: auto;
-      aspect-ratio: 8 / 5;
-      touch-action: none;
+    .step-numbers { align-items: end; margin-bottom: 8px; }
+    .step-number { color: #a2a397; font-size: 9px; text-align: center; }
+    .step-number.beat-number { color: #656b5b; font-weight: 800; }
+    .track-row { min-height: 56px; align-items: center; border-top: 1px solid #f0eee5; }
+    .track-label { display: flex; align-items: center; gap: 9px; }
+    .instrument-icon {
+      display: grid; width: 30px; height: 30px; place-items: center;
+      border-radius: 9px; background: #f2f0e8; font-size: 14px;
     }
-
-    .controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 16px 20px;
-      border: 1px solid #302c43;
-      border-top: 0;
-      border-radius: 0 0 16px 16px;
-      background: #191825;
+    .track-name { font-size: 11px; font-weight: 800; }
+    .track-key { margin-top: 2px; color: #999b90; font-size: 9px; }
+    .step {
+      position: relative; width: 100%; aspect-ratio: 1; min-width: 0; padding: 0;
+      border: 1px solid #e9e7de; border-radius: 5px; background: #f4f3ed;
+      cursor: pointer; transition: background .1s, border-color .1s, transform .1s;
     }
-
-    .hint { color: #a09bad; font-size: .82rem; line-height: 1.6; }
-    .hint strong { color: #e4e0f0; font-weight: 650; }
-
-    button {
-      min-height: 42px;
-      padding: 0 18px;
-      border: 0;
-      border-radius: 10px;
-      background: #8a72ff;
-      color: #100d1d;
-      font: inherit;
-      font-size: .88rem;
-      font-weight: 800;
-      cursor: pointer;
-      transition: transform .15s ease, background .15s ease;
+    .step:hover { border-color: #b9c59e; transform: scale(1.08); }
+    .step:nth-of-type(4n + 5) { margin-left: 2px; }
+    .step[data-active="true"] { border-color: #a6d45e; background: var(--green); }
+    .step[data-active="true"]::after {
+      position: absolute; inset: 27%; border-radius: 50%; background: rgba(49, 70, 30, .3); content: "";
     }
-
-    button:hover { background: #a08eff; transform: translateY(-1px); }
-    button:focus-visible { outline: 3px solid #d2c8ff; outline-offset: 3px; }
-
-    .mobile-controls {
-      display: none;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 12px;
+    .step[data-playing="true"] { outline: 2px solid #38452b; outline-offset: 2px; z-index: 1; }
+    .step:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 3px solid #7ba742; outline-offset: 3px;
     }
-
-    .mobile-controls button {
-      min-height: 48px;
-      background: #252238;
-      color: #efecff;
-      font-size: 1.1rem;
-      touch-action: none;
-      user-select: none;
+    .mixer {
+      display: flex; align-items: center; gap: 12px; padding: 17px 24px;
+      border-top: 1px solid var(--line); background: #fbfaf5;
     }
-
-    @media (pointer: coarse) {
-      .mobile-controls { display: grid; }
+    .mixer-level { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; }
+    .mixer-label { color: var(--muted); font-size: 9px; font-weight: 850; letter-spacing: .12em; }
+    .mixer input { width: min(170px, 28vw); }
+    .mixer-value { min-width: 30px; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+    .mixer-spacer { flex: 1; }
+    .clear-button {
+      padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px;
+      background: #fffefa; color: #656b5b; font-size: 11px; font-weight: 700; cursor: pointer;
     }
-
-    @media (max-width: 560px) {
-      body { padding: 22px 12px; }
-      .topline { margin-bottom: 16px; }
-      .scoreboard { padding: 12px 15px; }
-      .score { gap: 13px; }
-      .controls { align-items: flex-start; padding: 14px; }
-      .hint { font-size: .73rem; }
-      button { padding: 0 13px; }
+    .clear-button:hover { background: #f2f0e8; }
+    .footer {
+      display: flex; justify-content: space-between; gap: 12px; margin-top: 15px;
+      color: #888b7e; font-size: 10px;
+    }
+    kbd { padding: 2px 5px; border: 1px solid #deddd2; border-radius: 4px; background: #faf9f4; font: inherit; }
+    .pong-app { width: min(100%, 1000px); margin: 0 auto 42px; }
+    .pong-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+    .pong-heading h2 { margin: 0; font-size: clamp(26px, 4vw, 36px); letter-spacing: -.065em; }
+    .pong-status { display: flex; align-items: center; gap: 8px; padding-bottom: 4px; color: var(--muted); font-size: 12px; }
+    .pong-status::before { width: 7px; height: 7px; border-radius: 50%; background: #aeb1a6; content: ""; }
+    .pong-status[data-playing="true"]::before { background: #76b832; box-shadow: 0 0 0 4px rgba(118, 184, 50, .15); }
+    .pong-scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 12px 20px; border: 1px solid #e5e2d8; border-bottom: 0; border-radius: 16px 16px 0 0; background: #fffefa; }
+    .pong-player { color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .pong-player:last-child { text-align: right; }
+    .pong-score { display: flex; align-items: center; gap: 16px; font-size: 25px; font-weight: 850; font-variant-numeric: tabular-nums; }
+    .pong-score span:first-child { color: #718e42; }
+    .pong-score span:last-child { color: #cd8e50; }
+    .pong-score i { color: #b9b8ad; font-size: 14px; font-style: normal; }
+    .pong-court { overflow: hidden; border: 1px solid #e5e2d8; background: #252c23; }
+    #pong-canvas { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; touch-action: none; }
+    .pong-controls { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 14px 18px; border: 1px solid #e5e2d8; border-top: 0; border-radius: 0 0 16px 16px; background: #fffefa; }
+    .pong-hint { color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .pong-hint strong { color: var(--ink); }
+    .pong-button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 9px; background: var(--green); font-size: 12px; font-weight: 800; cursor: pointer; }
+    .pong-button:hover { background: #d6fb89; }
+    .pong-touch { display: none; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .pong-touch button { min-height: 42px; border: 1px solid var(--line); border-radius: 9px; background: #fffefa; font-size: 16px; touch-action: none; }
+    @media (pointer: coarse) { .pong-touch { display: grid; } }
+    @media (max-width: 760px) {
+      body { padding: 30px 12px; }
+      .transport { flex-wrap: wrap; padding: 16px; }
+      .transport-left { width: 100%; justify-content: space-between; }
+      .transport-right { flex: 1; justify-content: space-between; gap: 9px; }
+      .sequencer { overflow-x: auto; padding: 20px 14px; }
+      .step-numbers, .track-row { grid-template-columns: 92px repeat(16, minmax(25px, 1fr)); column-gap: 5px; min-width: 570px; }
+      .step-numbers { min-width: 570px; }
+      .step { border-radius: 4px; }
+      .mixer { flex-wrap: wrap; padding: 15px; }
+      .mixer-level { flex-basis: 100%; }
+      .mixer-spacer { display: none; }
+      .mixer .clear-button { margin-left: auto; }
+      .footer { flex-direction: column; }
+    }
+    @media (max-width: 420px) {
+      .control select { min-width: 106px; }
+      .swing-control { width: 75px; }
+      .transport-right { gap: 7px; }
+      .control label, .control-label { font-size: 8px; }
+      .pong-controls { padding: 12px; }
+      .pong-hint { font-size: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
     }
   </style>
 </head>
 <body>
-  <main>
-    <header class="topline">
-      <div>
-        <p class="eyebrow">The original arcade classic</p>
-        <h1>Pong</h1>
+  <section class="pong-app" aria-label="Pong game">
+    <header class="pong-heading">
+      <div><p class="eyebrow">The original arcade classic</p><h2>Pong</h2></div>
+      <div class="pong-status" id="pong-status" aria-live="polite">Ready to play</div>
+    </header>
+    <div class="pong-scoreboard">
+      <span class="pong-player">You</span>
+      <div class="pong-score" aria-label="Score"><span id="player-score">0</span><i>:</i><span id="computer-score">0</span></div>
+      <span class="pong-player">Computer</span>
+    </div>
+    <div class="pong-court">
+      <canvas id="pong-canvas" width="800" height="500" tabindex="0" aria-label="Pong court. Move your paddle with W and S, the arrow keys, or your pointer."></canvas>
+    </div>
+    <div class="pong-controls">
+      <div class="pong-hint"><strong>W / S</strong> or <strong>↑ / ↓</strong> to move · Move your pointer over the court to steer<br><strong>Space</strong> to pause · First to 7 wins</div>
+      <button class="pong-button" id="pong-start" type="button">Start game</button>
+    </div>
+    <div class="pong-touch" aria-label="Touch paddle controls">
+      <button type="button" data-pong-direction="-1" aria-label="Move paddle up">▲</button>
+      <button type="button" data-pong-direction="1" aria-label="Move paddle down">▼</button>
+    </div>
+  </section>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">◉</span>
+        <div><div class="brand-name">pocket beat</div><div class="brand-caption">your tiny rhythm studio</div></div>
       </div>
-      <div class="status" id="status" aria-live="polite">Ready to play</div>
+      <div class="live-status" id="status" aria-live="polite" data-playing="false">Ready when you are</div>
     </header>
 
-    <section aria-label="Pong game">
-      <div class="scoreboard">
-        <span class="player-label">You</span>
-        <div class="score" aria-label="Score">
-          <span id="player-score">0</span><i>:</i><span id="computer-score">0</span>
+    <div class="intro">
+      <p class="eyebrow">Beat maker · No. 001</p>
+      <h1>Make a little noise.</h1>
+      <p class="subtitle">Tap in a groove, hit play, and make it yours.</p>
+    </div>
+
+    <section class="machine" aria-label="Drum machine">
+      <div class="transport">
+        <div class="transport-left">
+          <button class="play-button" id="play-button" type="button" aria-label="Play sequence">
+            <span class="play-icon" id="play-icon" aria-hidden="true">▶</span><span id="play-label">Play beat</span>
+          </button>
+          <button class="small-button" id="random-button" type="button" aria-label="Create a random beat" title="Random beat">⤨</button>
         </div>
-        <span class="player-label">Computer</span>
+        <div class="transport-right">
+          <div class="control">
+            <label for="tempo">Tempo</label>
+            <div class="tempo-input"><input id="tempo" type="number" min="60" max="180" value="108" aria-label="Tempo in beats per minute"><span>BPM</span></div>
+          </div>
+          <div class="control">
+            <label for="preset">Pattern</label>
+            <select id="preset" aria-label="Choose a beat pattern">
+              <option value="starter">The starter</option>
+              <option value="four">Four on the floor</option>
+              <option value="break">Easy break</option>
+              <option value="empty">Blank canvas</option>
+            </select>
+          </div>
+          <div class="control swing-control">
+            <label for="swing">Swing <span id="swing-value">0%</span></label>
+            <input id="swing" type="range" min="0" max="60" value="0" aria-label="Swing amount">
+          </div>
+        </div>
       </div>
-      <div class="court">
-        <canvas id="game" width="800" height="500" aria-label="Pong court. Move your paddle with W and S, the arrow keys, or your pointer."></canvas>
+
+      <div class="sequencer">
+        <div class="grid-heading">
+          <h2 class="section-title">SEQUENCER <span style="color:#a2a397;font-weight:500">/ 16 STEPS</span></h2>
+          <span class="grid-note">Click a square to add a hit</span>
+        </div>
+        <div class="step-numbers" aria-hidden="true">
+          <span></span>
+          <span class="step-number beat-number">1</span><span class="step-number">2</span><span class="step-number">3</span><span class="step-number">4</span>
+          <span class="step-number beat-number">2</span><span class="step-number">2</span><span class="step-number">3</span><span class="step-number">4</span>
+          <span class="step-number beat-number">3</span><span class="step-number">2</span><span class="step-number">3</span><span class="step-number">4</span>
+          <span class="step-number beat-number">4</span><span class="step-number">2</span><span class="step-number">3</span><span class="step-number">4</span>
+        </div>
+        <div id="tracks"></div>
       </div>
-      <div class="controls">
-        <div class="hint"><strong>W / S</strong> or <strong>↑ / ↓</strong> to move<br><strong>Space</strong> to pause · First to 7 wins</div>
-        <button id="start-button" type="button">Start game</button>
-      </div>
-      <div class="mobile-controls" aria-label="Touch paddle controls">
-        <button type="button" data-direction="-1" aria-label="Move paddle up">▲</button>
-        <button type="button" data-direction="1" aria-label="Move paddle down">▼</button>
+
+      <div class="mixer">
+        <div class="mixer-level">
+          <span class="mixer-label">MASTER</span>
+          <label class="control-label" for="volume">Volume</label>
+          <input id="volume" type="range" min="0" max="100" value="72" aria-label="Master volume">
+          <span class="mixer-value" id="volume-value">72%</span>
+        </div>
+        <span class="mixer-spacer"></span>
+        <button class="clear-button" id="clear-button" type="button">Clear pattern</button>
       </div>
     </section>
+    <footer class="footer">
+      <span>Sound on · Best enjoyed loud-ish</span>
+      <span><kbd>Space</kbd> play / pause&nbsp;&nbsp; <kbd>1</kbd>–<kbd>4</kbd> preview drums</span>
+    </footer>
   </main>
 
   <script>
     (() => {
-      const canvas = document.getElementById("game");
+      const canvas = document.getElementById("pong-canvas");
       const ctx = canvas.getContext("2d");
-      const startButton = document.getElementById("start-button");
-      const status = document.getElementById("status");
+      const startButton = document.getElementById("pong-start");
+      const status = document.getElementById("pong-status");
       const playerScore = document.getElementById("player-score");
       const computerScore = document.getElementById("computer-score");
-
-      const WIDTH = canvas.width;
-      const HEIGHT = canvas.height;
-      const PADDLE_WIDTH = 12;
-      const PADDLE_HEIGHT = 88;
-      const BALL_SIZE = 12;
-      const WIN_SCORE = 7;
-      const player = { x: 28, y: (HEIGHT - PADDLE_HEIGHT) / 2, speed: 7 };
-      const computer = { x: WIDTH - 40, y: (HEIGHT - PADDLE_HEIGHT) / 2, speed: 4.8 };
-      const ball = { x: WIDTH / 2, y: HEIGHT / 2, vx: 5, vy: 2 };
+      const width = canvas.width;
+      const height = canvas.height;
+      const paddleHeight = 88;
+      const paddleWidth = 12;
+      const ballRadius = 7;
+      const player = { x: 28, y: (height - paddleHeight) / 2, speed: 7 };
+      const computer = { x: width - 40, y: (height - paddleHeight) / 2, speed: 4.8 };
+      const ball = { x: width / 2, y: height / 2, vx: 5, vy: 2 };
       const keys = new Set();
-      let scoreYou = 0;
-      let scoreComputer = 0;
+      let you = 0;
+      let cpu = 0;
       let running = false;
       let finished = false;
       let lastTime = 0;
       let serveTimer = 0;
 
       function draw() {
-        ctx.clearRect(0, 0, WIDTH, HEIGHT);
-        ctx.fillStyle = "#14131f";
-        ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
+        ctx.fillStyle = "#252c23";
+        ctx.fillRect(0, 0, width, height);
         ctx.setLineDash([8, 13]);
-        ctx.strokeStyle = "#383348";
+        ctx.strokeStyle = "#4a5244";
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(WIDTH / 2, 0);
-        ctx.lineTo(WIDTH / 2, HEIGHT);
+        ctx.moveTo(width / 2, 0);
+        ctx.lineTo(width / 2, height);
         ctx.stroke();
         ctx.setLineDash([]);
-
-        ctx.strokeStyle = "#302c43";
+        ctx.strokeStyle = "#46503e";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(WIDTH / 2, HEIGHT / 2, 58, 0, Math.PI * 2);
+        ctx.arc(width / 2, height / 2, 58, 0, Math.PI * 2);
         ctx.stroke();
-
-        ctx.shadowBlur = 18;
-        ctx.shadowColor = "#8a72ff";
-        ctx.fillStyle = "#8a72ff";
-        ctx.fillRect(player.x, player.y, PADDLE_WIDTH, PADDLE_HEIGHT);
-        ctx.shadowColor = "#61edc0";
-        ctx.fillStyle = "#61edc0";
-        ctx.fillRect(computer.x, computer.y, PADDLE_WIDTH, PADDLE_HEIGHT);
-        ctx.shadowColor = "#ffffff";
-        ctx.fillStyle = "#ffffff";
+        ctx.shadowBlur = 17;
+        ctx.shadowColor = "#c9f36b";
+        ctx.fillStyle = "#c9f36b";
+        ctx.fillRect(player.x, player.y, paddleWidth, paddleHeight);
+        ctx.shadowColor = "#e9b37c";
+        ctx.fillStyle = "#e9b37c";
+        ctx.fillRect(computer.x, computer.y, paddleWidth, paddleHeight);
+        ctx.shadowColor = "#fffefa";
+        ctx.fillStyle = "#fffefa";
         ctx.beginPath();
-        ctx.arc(ball.x, ball.y, BALL_SIZE / 2, 0, Math.PI * 2);
+        ctx.arc(ball.x, ball.y, ballRadius, 0, Math.PI * 2);
         ctx.fill();
         ctx.shadowBlur = 0;
-
         if (!running) {
-          ctx.fillStyle = "rgba(14, 13, 23, .62)";
-          ctx.fillRect(0, 0, WIDTH, HEIGHT);
+          ctx.fillStyle = "rgba(26, 31, 24, .67)";
+          ctx.fillRect(0, 0, width, height);
           ctx.textAlign = "center";
-          ctx.fillStyle = "#f4f2ff";
+          ctx.fillStyle = "#fffefa";
           ctx.font = "800 26px system-ui, sans-serif";
-          ctx.fillText(finished ? (scoreYou > scoreComputer ? "YOU WIN!" : "COMPUTER WINS") : "READY?", WIDTH / 2, HEIGHT / 2 - 8);
-          ctx.fillStyle = "#b2adc3";
+          ctx.fillText(finished ? (you > cpu ? "YOU WIN!" : "COMPUTER WINS") : "READY?", width / 2, height / 2 - 8);
+          ctx.fillStyle = "#d0d3c7";
           ctx.font = "15px system-ui, sans-serif";
-          ctx.fillText(finished ? "Press play for a rematch" : "Press play to start", WIDTH / 2, HEIGHT / 2 + 24);
+          ctx.fillText(finished ? "Press play for a rematch" : "Press play to start", width / 2, height / 2 + 24);
         }
       }
 
       function update(delta) {
         const step = Math.min(delta / 16.67, 2);
-
         if (keys.has("ArrowUp") || keys.has("w") || keys.has("W")) player.y -= player.speed * step;
         if (keys.has("ArrowDown") || keys.has("s") || keys.has("S")) player.y += player.speed * step;
-        player.y = Math.max(0, Math.min(HEIGHT - PADDLE_HEIGHT, player.y));
-
-        const computerCenter = computer.y + PADDLE_HEIGHT / 2;
-        const trackingOffset = ball.vx > 0 ? 0 : (HEIGHT / 2 - computerCenter) * .12;
-        if (computerCenter < ball.y + trackingOffset - 9) computer.y += computer.speed * step;
-        if (computerCenter > ball.y + trackingOffset + 9) computer.y -= computer.speed * step;
-        computer.y = Math.max(0, Math.min(HEIGHT - PADDLE_HEIGHT, computer.y));
-
-        if (serveTimer > 0) {
-          serveTimer -= delta;
-          return;
-        }
-
+        player.y = Math.max(0, Math.min(height - paddleHeight, player.y));
+        const center = computer.y + paddleHeight / 2;
+        const target = ball.y + (ball.vx > 0 ? 0 : (height / 2 - center) * .12);
+        if (center < target - 9) computer.y += computer.speed * step;
+        if (center > target + 9) computer.y -= computer.speed * step;
+        computer.y = Math.max(0, Math.min(height - paddleHeight, computer.y));
+        if (serveTimer > 0) { serveTimer -= delta; return; }
         ball.x += ball.vx * step;
         ball.y += ball.vy * step;
-
-        if (ball.y - BALL_SIZE / 2 <= 0 || ball.y + BALL_SIZE / 2 >= HEIGHT) {
+        if (ball.y - ballRadius <= 0 || ball.y + ballRadius >= height) {
           ball.vy *= -1;
-          ball.y = Math.max(BALL_SIZE / 2, Math.min(HEIGHT - BALL_SIZE / 2, ball.y));
+          ball.y = Math.max(ballRadius, Math.min(height - ballRadius, ball.y));
         }
-
-        const hitPlayer = ball.vx < 0 &&
-          ball.x - BALL_SIZE / 2 <= player.x + PADDLE_WIDTH &&
-          ball.x + BALL_SIZE / 2 >= player.x &&
-          ball.y + BALL_SIZE / 2 >= player.y &&
-          ball.y - BALL_SIZE / 2 <= player.y + PADDLE_HEIGHT;
-        const hitComputer = ball.vx > 0 &&
-          ball.x + BALL_SIZE / 2 >= computer.x &&
-          ball.x - BALL_SIZE / 2 <= computer.x + PADDLE_WIDTH &&
-          ball.y + BALL_SIZE / 2 >= computer.y &&
-          ball.y - BALL_SIZE / 2 <= computer.y + PADDLE_HEIGHT;
-
-        if (hitPlayer || hitComputer) {
-          const paddle = hitPlayer ? player : computer;
-          const offset = (ball.y - (paddle.y + PADDLE_HEIGHT / 2)) / (PADDLE_HEIGHT / 2);
+        const playerHit = ball.vx < 0 && ball.x - ballRadius <= player.x + paddleWidth &&
+          ball.x + ballRadius >= player.x && ball.y + ballRadius >= player.y &&
+          ball.y - ballRadius <= player.y + paddleHeight;
+        const computerHit = ball.vx > 0 && ball.x + ballRadius >= computer.x &&
+          ball.x - ballRadius <= computer.x + paddleWidth && ball.y + ballRadius >= computer.y &&
+          ball.y - ballRadius <= computer.y + paddleHeight;
+        if (playerHit || computerHit) {
+          const paddle = playerHit ? player : computer;
+          const offset = (ball.y - (paddle.y + paddleHeight / 2)) / (paddleHeight / 2);
           const speed = Math.min(Math.hypot(ball.vx, ball.vy) * 1.055, 12);
           const angle = offset * (Math.PI / 3);
-          ball.vx = (hitPlayer ? 1 : -1) * speed * Math.cos(angle);
+          ball.vx = (playerHit ? 1 : -1) * speed * Math.cos(angle);
           ball.vy = speed * Math.sin(angle);
-          ball.x = hitPlayer ? player.x + PADDLE_WIDTH + BALL_SIZE / 2 : computer.x - BALL_SIZE / 2;
+          ball.x = playerHit ? player.x + paddleWidth + ballRadius : computer.x - ballRadius;
         }
-
         if (ball.x < 0) awardPoint(false);
-        if (ball.x > WIDTH) awardPoint(true);
+        if (ball.x > width) awardPoint(true);
       }
 
       function awardPoint(playerWon) {
-        if (playerWon) scoreYou++;
-        else scoreComputer++;
-        playerScore.textContent = scoreYou;
-        computerScore.textContent = scoreComputer;
-        finished = scoreYou >= WIN_SCORE || scoreComputer >= WIN_SCORE;
+        if (playerWon) you++;
+        else cpu++;
+        playerScore.textContent = String(you);
+        computerScore.textContent = String(cpu);
+        finished = you >= 7 || cpu >= 7;
         if (finished) {
           running = false;
-          status.textContent = scoreYou > scoreComputer ? "You won!" : "Computer won";
+          status.textContent = playerWon ? "You won!" : "Computer won";
           status.dataset.playing = "false";
           startButton.textContent = "Play again";
         } else {
-          ball.x = WIDTH / 2;
-          ball.y = HEIGHT / 2;
-          const direction = playerWon ? -1 : 1;
-          ball.vx = direction * 5;
-          ball.vy = (Math.random() * 4 - 2) || 1;
+          ball.x = width / 2;
+          ball.y = height / 2;
+          ball.vx = playerWon ? -5 : 5;
+          ball.vy = Math.random() * 4 - 2 || 1;
           serveTimer = 650;
         }
       }
 
-      function frame(time) {
-        if (running) {
-          if (lastTime) update(time - lastTime);
-          lastTime = time;
-        } else {
-          lastTime = 0;
-        }
-        draw();
-        requestAnimationFrame(frame);
-      }
-
-      function startGame() {
+      function start() {
         if (finished) {
-          scoreYou = 0;
-          scoreComputer = 0;
+          you = 0;
+          cpu = 0;
           playerScore.textContent = "0";
           computerScore.textContent = "0";
-          player.y = (HEIGHT - PADDLE_HEIGHT) / 2;
+          player.y = (height - paddleHeight) / 2;
           computer.y = player.y;
-          ball.x = WIDTH / 2;
-          ball.y = HEIGHT / 2;
+          ball.x = width / 2;
+          ball.y = height / 2;
           ball.vx = 5;
           ball.vy = 2;
           finished = false;
@@ -397,32 +435,39 @@
         canvas.focus({ preventScroll: true });
       }
 
-      function pauseGame() {
+      function pause() {
         running = false;
         status.textContent = "Paused";
         status.dataset.playing = "false";
         startButton.textContent = "Resume";
       }
 
-      startButton.addEventListener("click", () => running ? pauseGame() : startGame());
+      function frame(time) {
+        if (running) {
+          if (lastTime) update(time - lastTime);
+          lastTime = time;
+        } else lastTime = 0;
+        draw();
+        requestAnimationFrame(frame);
+      }
+
+      startButton.addEventListener("click", () => running ? pause() : start());
+      canvas.addEventListener("pointermove", event => {
+        const bounds = canvas.getBoundingClientRect();
+        player.y = Math.max(0, Math.min(height - paddleHeight,
+          (event.clientY - bounds.top) / bounds.height * height - paddleHeight / 2));
+      });
       window.addEventListener("keydown", event => {
+        if (!event.target.closest?.(".pong-app")) return;
         if (["ArrowUp", "ArrowDown", " "].includes(event.key)) event.preventDefault();
         keys.add(event.key);
-        if (event.key === " " && !event.repeat) running ? pauseGame() : startGame();
-        if (event.key === "Enter" && !running) startGame();
+        if (event.code === "Space" && !event.repeat) running ? pause() : start();
+        if (event.key === "Enter" && !running) start();
       });
       window.addEventListener("keyup", event => keys.delete(event.key));
       window.addEventListener("blur", () => keys.clear());
-
-      canvas.addEventListener("pointermove", event => {
-        const bounds = canvas.getBoundingClientRect();
-        player.y = ((event.clientY - bounds.top) / bounds.height) * HEIGHT - PADDLE_HEIGHT / 2;
-        player.y = Math.max(0, Math.min(HEIGHT - PADDLE_HEIGHT, player.y));
-      });
-
-      document.querySelectorAll("[data-direction]").forEach(button => {
-        const direction = Number(button.dataset.direction);
-        const key = direction < 0 ? "ArrowUp" : "ArrowDown";
+      document.querySelectorAll("[data-pong-direction]").forEach(button => {
+        const key = Number(button.dataset.pongDirection) < 0 ? "ArrowUp" : "ArrowDown";
         button.addEventListener("pointerdown", event => {
           event.preventDefault();
           keys.add(key);
@@ -433,9 +478,251 @@
         button.addEventListener("pointercancel", release);
         button.addEventListener("lostpointercapture", release);
       });
-
       draw();
       requestAnimationFrame(frame);
+    })();
+  </script>
+  <script>
+    (() => {
+      const trackInfo = [
+        { name: "Kick", icon: "●", key: "1", color: "#d8f4a2" },
+        { name: "Snare", icon: "◒", key: "2", color: "#f6d1a5" },
+        { name: "Closed hat", icon: "✳", key: "3", color: "#cce4f2" },
+        { name: "Clap", icon: "✋", key: "4", color: "#ead6f4" }
+      ];
+      const patterns = {
+        starter: [
+          [0, 8], [4, 12], [0, 2, 4, 6, 8, 10, 12, 14], [4, 12]
+        ],
+        four: [
+          [0, 4, 8, 12], [4, 12], [0, 2, 4, 6, 8, 10, 12, 14], [4, 12]
+        ],
+        break: [
+          [0, 7, 10], [4, 12, 15], [0, 2, 3, 6, 8, 10, 11, 14], [4, 12]
+        ],
+        empty: [[], [], [], []]
+      };
+      const pattern = patterns.starter.map(steps => new Set(steps));
+      const tracksElement = document.getElementById("tracks");
+      const status = document.getElementById("status");
+      const playButton = document.getElementById("play-button");
+      const playLabel = document.getElementById("play-label");
+      const playIcon = document.getElementById("play-icon");
+      const tempoInput = document.getElementById("tempo");
+      const swingInput = document.getElementById("swing");
+      const volumeInput = document.getElementById("volume");
+      const stepButtons = [];
+      let audio;
+      let master;
+      let noiseBuffer;
+      let isPlaying = false;
+      let nextStep = 0;
+      let nextStepTime = 0;
+      let scheduler;
+      let masterVolume = Number(volumeInput.value) / 100;
+
+      trackInfo.forEach((track, trackIndex) => {
+        const row = document.createElement("div");
+        row.className = "track-row";
+        const label = document.createElement("div");
+        label.className = "track-label";
+        label.innerHTML = `<span class="instrument-icon" style="background:${track.color}" aria-hidden="true">${track.icon}</span><span><span class="track-name">${track.name}</span><span class="track-key">${track.key} to preview</span></span>`;
+        row.append(label);
+        for (let step = 0; step < 16; step++) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "step";
+          button.dataset.active = String(pattern[trackIndex].has(step));
+          button.setAttribute("aria-label", `${track.name}, step ${step + 1}`);
+          button.setAttribute("aria-pressed", String(pattern[trackIndex].has(step)));
+          button.addEventListener("click", () => {
+            const isActive = pattern[trackIndex].has(step);
+            if (isActive) pattern[trackIndex].delete(step);
+            else pattern[trackIndex].add(step);
+            button.dataset.active = String(!isActive);
+            button.setAttribute("aria-pressed", String(!isActive));
+            document.getElementById("preset").value = "starter";
+            document.getElementById("preset").dataset.custom = "true";
+            ensureAudio();
+            playSound(trackIndex, audio.currentTime);
+          });
+          row.append(button);
+          stepButtons.push(button);
+        }
+        tracksElement.append(row);
+      });
+
+      function ensureAudio() {
+        if (!audio) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContext) {
+            status.textContent = "Audio isn't supported in this browser";
+            throw new Error("Web Audio API is unavailable");
+          }
+          audio = new AudioContext();
+          master = audio.createGain();
+          master.gain.value = masterVolume;
+          master.connect(audio.destination);
+          noiseBuffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+          const noise = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < noise.length; i++) noise[i] = Math.random() * 2 - 1;
+        }
+        if (audio.state === "suspended") audio.resume();
+      }
+
+      function tone(frequency, endFrequency, duration, time, level, type = "sine") {
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, time);
+        oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, endFrequency), time + duration);
+        gain.gain.setValueAtTime(level, time);
+        gain.gain.exponentialRampToValueAtTime(.001, time + duration);
+        oscillator.connect(gain);
+        gain.connect(master);
+        oscillator.start(time);
+        oscillator.stop(time + duration);
+      }
+
+      function noiseHit(time, duration, level, highpass) {
+        const source = audio.createBufferSource();
+        const filter = audio.createBiquadFilter();
+        const gain = audio.createGain();
+        source.buffer = noiseBuffer;
+        filter.type = "highpass";
+        filter.frequency.value = highpass;
+        gain.gain.setValueAtTime(level, time);
+        gain.gain.exponentialRampToValueAtTime(.001, time + duration);
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(master);
+        source.start(time);
+        source.stop(time + duration);
+      }
+
+      function playSound(track, time) {
+        if (track === 0) {
+          tone(155, 42, .32, time, .95);
+        } else if (track === 1) {
+          noiseHit(time, .19, .52, 1000);
+          tone(190, 100, .12, time, .22, "triangle");
+        } else if (track === 2) {
+          noiseHit(time, .055, .32, 7000);
+        } else {
+          noiseHit(time, .14, .43, 1600);
+        }
+      }
+
+      function setPlayhead(step) {
+        stepButtons.forEach((button, index) => {
+          button.dataset.playing = String(index % 16 === step);
+        });
+      }
+
+      function scheduleStep(step, time) {
+        const swing = Number(swingInput.value) / 100;
+        const swungTime = time + (step % 2 ? (60 / Number(tempoInput.value) / 4) * swing : 0);
+        pattern.forEach((steps, track) => {
+          if (steps.has(step)) playSound(track, swungTime);
+        });
+        const delay = Math.max(0, (time - audio.currentTime) * 1000);
+        window.setTimeout(() => { if (isPlaying) setPlayhead(step); }, delay);
+      }
+
+      function schedulerTick() {
+        while (nextStepTime < audio.currentTime + .1) {
+          scheduleStep(nextStep, nextStepTime);
+          nextStep = (nextStep + 1) % 16;
+          nextStepTime += 60 / Number(tempoInput.value) / 4;
+        }
+      }
+
+      function start() {
+        ensureAudio();
+        isPlaying = true;
+        nextStep = 0;
+        nextStepTime = audio.currentTime + .05;
+        schedulerTick();
+        scheduler = window.setInterval(schedulerTick, 25);
+        status.textContent = "Making a beat";
+        status.dataset.playing = "true";
+        playLabel.textContent = "Pause beat";
+        playIcon.textContent = "Ⅱ";
+        playButton.setAttribute("aria-label", "Pause sequence");
+      }
+
+      function stop() {
+        isPlaying = false;
+        window.clearInterval(scheduler);
+        status.textContent = "Ready when you are";
+        status.dataset.playing = "false";
+        playLabel.textContent = "Play beat";
+        playIcon.textContent = "▶";
+        playButton.setAttribute("aria-label", "Play sequence");
+        stepButtons.forEach(button => { button.dataset.playing = "false"; });
+      }
+
+      function drawPattern(name) {
+        patterns[name].forEach((steps, track) => {
+          pattern[track].clear();
+          steps.forEach(step => pattern[track].add(step));
+        });
+        stepButtons.forEach((button, index) => {
+          const active = pattern[Math.floor(index / 16)].has(index % 16);
+          button.dataset.active = String(active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+      }
+
+      playButton.addEventListener("click", () => isPlaying ? stop() : start());
+      document.getElementById("preset").addEventListener("change", event => {
+        drawPattern(event.target.value);
+        event.target.dataset.custom = "false";
+      });
+      document.getElementById("clear-button").addEventListener("click", () => {
+        drawPattern("empty");
+        document.getElementById("preset").value = "empty";
+      });
+      document.getElementById("random-button").addEventListener("click", () => {
+        pattern.forEach((steps, track) => {
+          steps.clear();
+          for (let step = 0; step < 16; step++) {
+            const chance = track === 0 ? .24 : track === 1 ? .13 : track === 2 ? .62 : .12;
+            if (Math.random() < chance) steps.add(step);
+          }
+        });
+        stepButtons.forEach((button, index) => {
+          const active = pattern[Math.floor(index / 16)].has(index % 16);
+          button.dataset.active = String(active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+        document.getElementById("preset").value = "starter";
+        document.getElementById("preset").dataset.custom = "true";
+      });
+      tempoInput.addEventListener("change", () => {
+        tempoInput.value = String(Math.max(60, Math.min(180, Number(tempoInput.value) || 108)));
+      });
+      swingInput.addEventListener("input", () => {
+        document.getElementById("swing-value").textContent = `${swingInput.value}%`;
+      });
+      volumeInput.addEventListener("input", () => {
+        masterVolume = Number(volumeInput.value) / 100;
+        if (master) master.gain.setTargetAtTime(masterVolume, audio.currentTime, .015);
+        document.getElementById("volume-value").textContent = `${volumeInput.value}%`;
+      });
+      window.addEventListener("keydown", event => {
+        if (event.target.closest?.(".pong-app")) return;
+        if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
+        if (event.code === "Space") {
+          event.preventDefault();
+          isPlaying ? stop() : start();
+        }
+        const track = Number(event.key) - 1;
+        if (track >= 0 && track < trackInfo.length) {
+          ensureAudio();
+          playSound(track, audio.currentTime);
+        }
+      });
     })();
   </script>
 </body>
